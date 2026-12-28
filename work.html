@@ -1,149 +1,160 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ckb" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Our Work | Asia Veterinary Hospital</title>
-    <meta name="description" content="Real results from Asia Veterinary Hospital — before-and-after cases, recovery stories, and clinic news from Sulaymaniyah.">
-    <meta name="theme-color" content="#1a202c">
-    <link rel="icon" href="logo.png">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Our Work | Asia Veterinary Hospital">
-    <meta property="og:description" content="See the difference expert care makes with real results and clinic news.">
-    <meta property="og:image" content="logo.png">
-    <link rel="preload" href="Rabar_38.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = { theme: { extend: { colors: { brandGreen: '#008b6b', brandDark: '#1a202c', brandGray: '#f8fafc' }, fontFamily: { sans: ['Rabar_38', 'Inter', 'sans-serif'] } } } }
-    </script>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>کارەکانمان | نەخۆشخانەی ڤێتێرنەری ئاسیا</title>
+<meta name="description" content="نموونەی کارەکانی نەخۆشخانەی ڤێتێرنەری ئاسیا لە سلێمانی ببینە.">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Asia Veterinary Hospital">
+<meta property="og:title" content="کارەکانمان | نەخۆشخانەی ڤێتێرنەری ئاسیا">
+<meta property="og:description" content="نموونەی کارەکانی نەخۆشخانەی ڤێتێرنەری ئاسیا لە سلێمانی ببینە.">
+<meta property="og:image" content="share.jpg">
+<meta property="og:locale" content="ckb_IQ">
+<link rel="preload" href="Rabar_38.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="info.js?v=1"></script>
+<script>
+/* Runs before the page shows: picks the saved language and the winter look */
+(function (d, c) {
+  var q = location.search, l = 'ku', m, n = new Date();
+  try { l = localStorage.getItem('vetLang') || 'ku'; } catch (e) {}
+  if ((m = q.match(/[?&]lang=(ku|ar|en)\b/))) l = m[1];
+  if (l === 'ar' || l === 'en') { d.lang = l; d.dir = l === 'ar' ? 'rtl' : 'ltr'; d.classList.add('wait'); setTimeout(function () { d.classList.remove('wait'); }, 2500); }
+  var k = ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2);
+  function on(r) { return !!r && (r.from <= r.to ? k >= r.from && k <= r.to : k >= r.from || k <= r.to); }
+  if (/[?&]snow=1\b/.test(q) || on(c.snow)) d.classList.add('winter');
+  document.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') e.target.classList.add('missing'); }, true);
+})(document.documentElement, window.CLINIC || {});
+</script>
 </head>
-<body class="bg-brandGray text-brandDark overflow-x-hidden flex flex-col min-h-screen">
-    
-    <!-- NAVBAR -->
-    <nav class="safe-top bg-white/95 backdrop-blur-md shadow-sm fixed w-full top-0 z-50 border-b border-gray-100 transition-all duration-300">
-        <div class="max-w-7xl mx-auto px-4 md:px-12 py-3 flex justify-between items-center">
-            <a href="index.html" class="flex items-center group">
-                <img src="logo.png" alt="Asia Vet Logo" class="h-12 md:h-16 w-auto object-contain transform group-hover:scale-105 transition-transform">
-            </a>
-            <div class="hidden md:flex items-center gap-8 font-semibold text-sm">
-                <a href="index.html" class="text-gray-500 hover:text-brandGreen transition-colors" id="nav-home">Home</a>
-                <a href="services.html" class="text-gray-500 hover:text-brandGreen transition-colors" id="nav-services">Services</a>
-                <a href="tech.html" class="text-gray-500 hover:text-brandGreen transition-colors" id="nav-tech">Tech & Tests</a>
-                <a href="team.html" class="text-gray-500 hover:text-brandGreen transition-colors" id="nav-team">Our Team</a>
-                <a href="work.html" class="text-brandGreen" id="nav-work">Our Work</a>
-                <a href="contact.html" class="text-gray-500 hover:text-brandGreen transition-colors" id="nav-contact">Contact</a>
-                
-                <select id="lang-toggle" aria-label="Choose language" class="bg-gray-50 text-gray-700 text-xs font-bold rounded-lg px-3 py-2 border border-gray-200 outline-none cursor-pointer hover:border-brandGreen transition">
-                    <option value="en">EN</option><option value="ku">KU</option><option value="ar">AR</option>
-                </select>
-                <a href="tel:07701910125" class="tap-scale bg-brandDark hover:bg-brandGreen text-white px-6 py-2.5 rounded-full transition-colors shadow-md flex items-center gap-2">
-                    <i class="ph ph-phone text-lg"></i> 0770 191 0125
-                </a>
-            </div>
-            <div class="flex items-center gap-3 md:hidden">
-                <select id="lang-toggle-mobile" aria-label="Choose language" class="bg-gray-50 text-gray-700 text-xs font-bold rounded-lg px-2 py-2 border border-gray-200 outline-none cursor-pointer">
-                    <option value="en">EN</option><option value="ku">KU</option><option value="ar">AR</option>
-                </select>
-                <button id="mobile-menu-btn" aria-label="Toggle navigation menu" class="text-brandDark text-3xl tap-scale"><i class="ph ph-list"></i></button>
-            </div>
-        </div>
-        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100 px-6 py-4 absolute w-full shadow-xl">
-            <div class="flex flex-col gap-4 font-semibold text-lg">
-                <a href="index.html" class="text-gray-600" id="nav-home">Home</a>
-                <a href="services.html" class="text-gray-600" id="nav-services">Services</a>
-                <a href="tech.html" class="text-gray-600" id="nav-tech">Tech & Tests</a>
-                <a href="team.html" class="text-gray-600" id="nav-team">Our Team</a>
-                <a href="work.html" class="text-brandGreen" id="nav-work">Our Work</a>
-                <a href="contact.html" class="text-gray-600" id="nav-contact">Contact</a>
-            </div>
-        </div>
+<body data-page="work">
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false"><symbol id="paw" viewBox="0 0 40 40"><ellipse cx="8.5" cy="17" rx="4" ry="5.2" transform="rotate(-24 8.5 17)"/><ellipse cx="16" cy="9.6" rx="4.1" ry="5.8" transform="rotate(-7 16 9.6)"/><ellipse cx="25" cy="9.8" rx="4.1" ry="5.8" transform="rotate(9 25 9.8)"/><ellipse cx="32" cy="17.4" rx="4" ry="5.2" transform="rotate(26 32 17.4)"/><path d="M20.2 18.4c4.3 0 6 3.2 8.4 6 2.2 2.500 3.600 4.600 2.500 7.600-1.200 3.200-4.300 3.700-7 2.900-1.500-.4-2.600-.7-3.900-.7s-2.400.3-3.900.7c-2.700.8-5.800.3-7-2.900-1.100-3 .3-5.100 2.500-7.600 2.400-2.800 4.100-6 8.400-6z"/></symbol></svg>
+<a class="skip" href="#main" data-t="skip">بڕۆ بۆ ناوەڕۆک</a>
+
+<header class="head">
+  <div class="wrap head-row">
+    <a class="logo" href="index.html" aria-label="نەخۆشخانەی ڤێتێرنەری ئاسیا" data-t-label="site-name"><img src="logo.svg" alt="" width="46" height="46"><span class="brand"><span data-t="brand-1">نەخۆشخانەی ڤێتێرنەری</span><span data-t="brand-2">ئاسیا</span></span></a>
+    <nav id="menu" class="menu" aria-label="لیستی پەڕەکان" data-t-label="menu">
+      <a href="index.html" data-t="nav-home">سەرەکی</a>
+      <a href="services.html" data-t="nav-services">خزمەتگوزارییەکان</a>
+      <a href="tech.html" data-t="nav-tech">تەکنەلۆژیا</a>
+      <a href="team.html" data-t="nav-team">تیمی ئێمە</a>
+      <a href="work.html" aria-current="page" data-t="nav-work">کارەکانمان</a>
+      <a href="contact.html" data-t="nav-contact">پەیوەندی</a>
     </nav>
+    <div class="head-tools">
+      <select id="lang" class="lang" aria-label="زمان" data-t-label="language">
+        <option value="ku" lang="ckb">کوردی</option>
+        <option value="ar" lang="ar">العربية</option>
+        <option value="en" lang="en">English</option>
+      </select>
+      <a class="btn btn-main head-call" href="tel:+9647701910125"><i class="icon i-phone" aria-hidden="true"></i><bdi dir="ltr">0770 191 0125</bdi></a>
+      <button id="menu-btn" class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="لیستی پەڕەکان" data-t-label="menu"><i class="icon i-list" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</header>
 
-    <main class="flex-grow pt-24 md:pt-32 pb-16 md:pb-24 relative z-10">
-        <div class="text-center px-4 md:px-6 reveal max-w-3xl mx-auto mb-12 md:mb-16">
-            <h5 class="text-brandGreen font-bold tracking-widest uppercase text-xs md:text-sm mb-3" id="work-page-tag">Gallery & News</h5>
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-brandDark mb-4 md:mb-6 leading-tight" id="work-page-title">Our Success Stories</h1>
-            <p class="text-gray-600 text-base md:text-lg lg:text-xl" id="work-page-desc">See the difference expert care makes with real results, before-and-afters, and clinic news.</p>
-        </div>
+<main id="main">
+  <div class="page-head">
+    <div class="wrap">
+      <h1 data-t="work-page-title">نمونەی کارەکانمان</h1>
+      <p class="lead" data-t="work-page-desc-short" data-work-desc>جیاوازی چاودێری شارەزایانە ببینە.</p>
+    </div>
+    <div class="track-line" aria-hidden="true"></div>
+  </div>
+  <section class="wrap stories">
+    <article class="story">
+      <video controls preload="none" playsinline poster="baban.webp">
+        <source src="grooming.mp4" type="video/mp4">
+      </video>
+      <div>
+        <h2 data-t="work2-title">تووک بڕین بۆ پشیلە</h2>
+        <p data-t="work2-desc">تووک بڕین بۆ پشیلەیەکی ئاقڵ لەلایەن کارمەندی نەخۆشخانەکەمان بابان.</p>
+      </div>
+    </article>
 
-        <section class="our-work-newspaper max-w-7xl mx-auto px-6">
-            <!-- Article 1: Before and After Images -->
-            <article class="reveal work-item">
-                <div class="media-container">
-                    <img src="outside.png" alt="Before treatment" loading="lazy" decoding="async" class="half-img bg-gray-200">
-                    <img src="inside.png" alt="After treatment" loading="lazy" decoding="async" class="half-img bg-gray-200">
-                </div>
-                <h3 class="text-xl font-bold text-brandDark mb-2" id="work1-title">Dental Cleaning Success</h3>
-                <p class="text-gray-600 text-sm leading-relaxed" id="work1-desc">A routine ultrasonic dental scaling brought this patient's smile back and prevented future gum disease.</p>
-            </article>
+    <!-- Stays hidden until both photos are written in info.js -->
+    <article class="story" id="teeth" hidden>
+      <div class="pair">
+        <figure><div class="photo" data-before></div><figcaption data-t="before">پێش</figcaption></figure>
+        <figure><div class="photo" data-after></div><figcaption data-t="after">پاش</figcaption></figure>
+      </div>
+      <div>
+        <h2 data-t="work1-title">سەرکەوتنی پاککردنەوەی ددان</h2>
+        <p data-t="work1-desc">پاککردنەوەیەکی ڕۆتینی ددان زەردەخەنەی ئەم نەخۆشەی گەڕاندەوە.</p>
+      </div>
+    </article>
+  </section>
 
-            <!-- Article 2: Video Example -->
-            <article class="reveal work-item">
-                <div class="mb-4">
-                    <video controls preload="metadata" playsinline class="full-video bg-brandDark">
-                        <source src="grooming.mp4" type="video/mp4">
-                        Your browser does not support the video tag.
-                    </video>
-                </div>
-                <h3 class="text-xl font-bold text-brandDark mb-2" id="work2-title">grooming</h3>
-                <p class="text-gray-600 text-sm leading-relaxed" id="work2-desc">Watch this brave patient walking comfortably just days after grooming</p>
-            </article>
-        </section>
+  <section class="wrap block">
+    <h2 data-t="tour-title">نەخۆشخانەکەمان ببینە</h2>
+    <div class="tour">
+      <figure><div class="photo"><img src="outside.webp" srcset="outside-720.webp 720w, outside.webp 1280w" sizes="(min-width:700px) 60vw, 100vw" width="1280" height="720" alt="دەرەوەی نەخۆشخانەکە" data-t-alt="tour-1" loading="lazy" decoding="async"></div><figcaption data-t="tour-1">دەرەوەی نەخۆشخانەکە</figcaption></figure>
+      <figure><div class="photo at-desk"><img src="casher.webp" srcset="casher-720.webp 720w, casher.webp 1280w" sizes="(min-width:700px) 40vw, 90vw" width="1280" height="720" alt="پێشوازی" data-t-alt="tour-3" loading="lazy" decoding="async"></div><figcaption data-t="tour-3">پێشوازی</figcaption></figure>
+      <figure><div class="photo"><img src="inside.webp" srcset="inside-720.webp 720w, inside.webp 1280w" sizes="(min-width:700px) 40vw, 90vw" width="1280" height="720" alt="فرۆشگا" data-t-alt="tour-2" loading="lazy" decoding="async"></div><figcaption data-t="tour-2">فرۆشگا</figcaption></figure>
+    </div>
+  </section>
 
-        <div class="max-w-3xl mx-auto px-6 mt-16 text-center reveal">
-            <p class="text-gray-500 text-sm mb-4">Have a story of your own to share?</p>
-            <a href="contact.html" class="tap-scale inline-flex items-center gap-2 bg-brandGreen hover:bg-emerald-500 text-white font-bold py-3.5 px-8 rounded-full transition-all shadow-lg">
-                Get in Touch <i class="ph-bold ph-arrow-right"></i>
-            </a>
-        </div>
-    </main>
+  <section class="wrap block">
+    <h2 data-t="social-title">زیاتر ببینە لە سۆشیال میدیا</h2>
+    <div class="social-big">
+      <a href="https://www.instagram.com/asia_vet_hospital" target="_blank" rel="noopener"><i class="icon i-instagram" aria-hidden="true"></i><bdi>Instagram</bdi></a>
+      <a href="https://www.tiktok.com/@asia.vet.hospital" target="_blank" rel="noopener"><i class="icon i-tiktok" aria-hidden="true"></i><bdi>TikTok</bdi></a>
+      <a href="https://www.facebook.com/share/198oStqdX2/" target="_blank" rel="noopener"><i class="icon i-facebook" aria-hidden="true"></i><bdi>Facebook</bdi></a>
+    </div>
+  </section>
+</main>
 
-    <!-- FOOTER -->
-    <footer class="bg-brandDark text-white pt-16 md:pt-20 pb-8 md:pb-10 border-t-4 border-brandGreen mt-auto reveal relative overflow-hidden">
-        <i class="ph-fill ph-paw-print absolute -bottom-10 -right-10 text-[10rem] md:text-[15rem] text-white/5 pointer-events-none transform -rotate-12"></i>
-        <div class="max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-4 gap-10 md:gap-12 mb-10 md:mb-12 relative z-10 text-center md:text-left">
-            <div class="col-span-1 md:col-span-1">
-                <div class="mb-4 md:mb-6 flex justify-center md:justify-start">
-                    <img src="logo.png" alt="Asia Vet Logo" loading="lazy" class="h-12 md:h-16 object-contain bg-white rounded-lg p-2">
-                </div>
-                <p class="text-gray-400 text-xs md:text-sm leading-relaxed" id="footer-desc">Elevating veterinary standards in Sulaymaniyah.</p>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-about">
+      <a class="foot-logo" href="index.html" aria-label="نەخۆشخانەی ڤێتێرنەری ئاسیا" data-t-label="site-name"><img src="logo-light.svg" alt="" width="64" height="64" loading="lazy"><span class="brand"><span data-t="brand-1">نەخۆشخانەی ڤێتێرنەری</span><span data-t="brand-2">ئاسیا</span></span></a>
+      <p data-t="footer-desc">بەرزکردنەوەی ستانداردەکانی ڤێتێرنەری لە سلێمانی.</p>
+      <div class="social">
+        <a href="https://www.instagram.com/asia_vet_hospital" target="_blank" rel="noopener" aria-label="Instagram"><i class="icon i-instagram" aria-hidden="true"></i></a>
+        <a href="https://www.tiktok.com/@asia.vet.hospital" target="_blank" rel="noopener" aria-label="TikTok"><i class="icon i-tiktok" aria-hidden="true"></i></a>
+        <a href="https://www.facebook.com/share/198oStqdX2/" target="_blank" rel="noopener" aria-label="Facebook"><i class="icon i-facebook" aria-hidden="true"></i></a>
+      </div>
+    </div>
+    <nav class="foot-pages" aria-labelledby="fp">
+      <h2 id="fp" data-t="footer-quick-links">بەستەرە خێراکان</h2>
+      <ul>
+        <li><a href="index.html" data-t="nav-home">سەرەکی</a></li>
+        <li><a href="services.html" data-t="nav-services">خزمەتگوزارییەکان</a></li>
+        <li><a href="tech.html" data-t="nav-tech">تەکنەلۆژیا</a></li>
+        <li><a href="team.html" data-t="nav-team">تیمی ئێمە</a></li>
+        <li><a href="work.html" data-t="nav-work">کارەکانمان</a></li>
+        <li><a href="contact.html" data-t="nav-contact">پەیوەندی</a></li>
+      </ul>
+    </nav>
+    <div class="foot-contact">
+      <h2 data-t="footer-contact">پەیوەندی و ناونیشان</h2>
+      <ul>
+        <li><a href="tel:+9647701910125"><i class="icon i-phone" aria-hidden="true"></i><bdi dir="ltr">0770 191 0125</bdi></a></li>
+        <li><a href="https://wa.me/9647701910125" target="_blank" rel="noopener"><i class="icon i-whatsapp" aria-hidden="true"></i><span data-t="message-us">نامەمان بۆ بنێرە</span></a></li>
+        <li><a href="https://www.google.com/maps/dir/?api=1&amp;destination=Asia+Veterinary+Hospital+Sulaymaniyah&amp;destination_place_id=ChIJsc-kaSctAEAR6t-mlrUmWE8" target="_blank" rel="noopener"><i class="icon i-pin" aria-hidden="true"></i><span data-address data-t="footer-loc">سلێمانی، کوردستان</span></a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap foot-end">
+    <p>© <span data-year>2026</span> <span data-t="site-name">نەخۆشخانەی ڤێتێرنەری ئاسیا</span>. <span data-t="rights">هەموو مافەکان پارێزراون.</span></p>
+    <button type="button" class="snow-btn" id="snow-btn" hidden><i class="icon i-snow" aria-hidden="true"></i><span></span></button>
+  </div>
+</footer>
 
-                <div class="flex gap-4 mt-6 justify-center md:justify-start">
-                    <a href="https://www.facebook.com/share/198oStqdX2/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="tap-scale w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-brandGreen hover:text-white transition text-gray-300 text-xl"><i class="ph-fill ph-facebook-logo"></i></a>
-                    <a href="https://www.instagram.com/asia_vet_hospital?igsh=andrZW14bWptYnJk" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="tap-scale w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-brandGreen hover:text-white transition text-gray-300 text-xl"><i class="ph-fill ph-instagram-logo"></i></a>
-                    <a href="https://www.tiktok.com/@asia.vet.hospital?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok" class="tap-scale w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-brandGreen hover:text-white transition text-gray-300 text-xl"><i class="ph-fill ph-tiktok-logo"></i></a>
-                </div>
-            </div>
+<nav class="bar" aria-label="پەیوەندی و ناونیشان" data-t-label="footer-contact">
+  <a class="bar-call" href="tel:+9647701910125"><i class="icon i-phone" aria-hidden="true"></i><span data-t="act-call">تەلەفۆن بکە</span></a>
+  <a href="https://wa.me/9647701910125" target="_blank" rel="noopener"><i class="icon i-whatsapp" aria-hidden="true"></i><span data-t="act-whatsapp">واتسئاپ</span></a>
+  <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Asia+Veterinary+Hospital+Sulaymaniyah&amp;destination_place_id=ChIJsc-kaSctAEAR6t-mlrUmWE8" target="_blank" rel="noopener"><i class="icon i-map" aria-hidden="true"></i><span data-t="act-map">نەخشە</span></a>
+</nav>
 
-            <div>
-                <h4 class="font-bold text-base md:text-lg mb-4 md:mb-6 text-white" id="footer-quick-links">Quick Links</h4>
-                <ul class="space-y-2 md:space-y-3 text-gray-400 text-sm md:text-base">
-                    <li><a href="index.html" class="hover:text-brandGreen transition" id="footer-home">Home</a></li>
-                    <li><a href="services.html" class="hover:text-brandGreen transition" id="footer-services">Our Services</a></li>
-                    <li><a href="tech.html" class="hover:text-brandGreen transition" id="footer-tech">Tech & Tests</a></li>
-                    <li><a href="team.html" class="hover:text-brandGreen transition" id="footer-team">Meet the Team</a></li>
-                </ul>
-            </div>
-            <div class="col-span-1 md:col-span-2">
-                <h4 class="font-bold text-base md:text-lg mb-4 md:mb-6 text-white" id="footer-contact">Contact & Location</h4>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 text-gray-400 text-sm md:text-base">
-                    <div class="flex items-center md:items-start justify-center md:justify-start gap-3">
-                        <i class="ph ph-map-pin text-xl md:text-2xl text-brandGreen mt-1"></i>
-                        <p id="footer-loc">Sulaymaniyah, Iraq</p>
-                    </div>
-                    <div class="flex flex-col gap-3 items-center md:items-start">
-                        <a href="tel:07701910125" class="flex items-center gap-3 hover:text-brandGreen transition"><i class="ph ph-phone text-xl md:text-2xl text-brandGreen"></i> 0770 191 0125</a>
-                        <a href="contact.html" class="flex items-center gap-3 hover:text-brandGreen transition"><i class="ph ph-envelope-simple text-xl md:text-2xl text-brandGreen"></i> Message Us</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="max-w-7xl mx-auto px-6 md:px-12 text-center text-gray-500 text-xs md:text-sm border-t border-gray-800 pt-6 md:pt-8 relative z-10">&copy; 2026 Asia Veterinary Hospital. All rights reserved.</div>
-    </footer>
-    <script src="app.js"></script>
+<script src="translations.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

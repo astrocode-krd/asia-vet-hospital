@@ -1,288 +1,282 @@
-// ==========================================================================
-// PAW PRINT CLICK EFFECT (throttled + skipped on interactive elements so it
-// doesn't pile up and make the mobile menu feel stuck)
-// ==========================================================================
-let lastPawTime = 0;
-let activePawCount = 0;
-const MAX_ACTIVE_PAWS = 4;
-const PAW_THROTTLE_MS = 250;
+/* ==========================================================================
+   ASIA VETERINARY HOSPITAL: language, menu, opening hours, team, booking.
+   Names, numbers, photos and hours are in info.js. Sentences are in translations.js.
+   ========================================================================== */
+(function () {
+  'use strict';
 
-document.addEventListener('click', function (e) {
-    const now = Date.now();
-    if (now - lastPawTime < PAW_THROTTLE_MS) return;
-    if (activePawCount >= MAX_ACTIVE_PAWS) return;
-    // Don't spawn a paw on top of buttons, links, or form controls —
-    // it can visually block/interfere with menu taps on mobile
-    if (e.target.closest('a, button, select, input, #mobile-menu')) return;
+  const page = document.documentElement;
+  const info = window.CLINIC || {};
+  const text = window.TEXT || {};
+  const WHATSAPP = 'https://wa.me/9647701910125';
+  const LANGS = { ku: { code: 'ckb', dir: 'rtl' }, ar: { code: 'ar', dir: 'rtl' }, en: { code: 'en', dir: 'ltr' } };
 
-    lastPawTime = now;
-    activePawCount++;
-    const paw = document.createElement('i');
-    paw.className = 'ph-fill ph-paw-print paw-click';
-    paw.style.left = e.pageX + 'px';
-    paw.style.top = e.pageY + 'px';
+  const one = (s, el) => (el || document).querySelector(s);
+  const all = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+
+  /* ---------- LANGUAGE ---------- */
+  let lang = 'ku';
+  const t = key => (text[lang] && text[lang][key]) || (text.ku && text.ku[key]) || '';
+
+  function setLanguage(next) {
+    lang = LANGS[next] ? next : 'ku';
+    page.lang = LANGS[lang].code;
+    page.dir = LANGS[lang].dir;
+    all('[data-t]').forEach(el => { const s = t(el.dataset.t); if (el.textContent !== s) el.textContent = s; });
+    all('[data-t-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.tLabel)); });
+    all('[data-t-alt]').forEach(el => { el.alt = t(el.dataset.tAlt); });
+    document.title = t('title-' + document.body.dataset.page);
+    showAddress();
+    showTeam();
+    showTeeth();
+    showHours();
+    writeMessage();
+    if (window.Snow) { window.Snow.label(); window.Snow.refresh(); }
+    page.classList.remove('wait');
+  }
+
+  /* ---------- TEAM (from info.js) ---------- */
+  function showTeam() {
+    all('[data-staff]').forEach(card => {
+      const p = (info.team || {})[card.dataset.staff] || {};
+      const name = (lang === 'ku' && p.nameKu) || (lang === 'ar' && p.nameAr) || p.name || '';
+      card.hidden = !name;
+      if (!name) return;
+      one('[data-name]', card).textContent = name;
+
+      const face = one('.face', card);
+      let img = one('img', face);
+      if (p.photo && !img) {
+        img = new Image();
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.src = p.photo;
+        face.appendChild(img);
+      }
+      if (img) img.alt = name;
+
+      let tel = one('.tel', card);
+      if (p.phone && !tel) {
+        tel = document.createElement('a');
+        tel.className = 'tel';
+        tel.href = 'tel:' + p.phone.replace(/[^\d+]/g, '').replace(/^0/, '+964');
+        tel.innerHTML = '<i class="icon i-phone" aria-hidden="true"></i><bdi dir="ltr"></bdi>';
+        one('bdi', tel).textContent = p.phone;
+        card.lastElementChild.appendChild(tel);
+      }
+    });
+  }
+
+  /* ---------- TEETH BEFORE / AFTER (from info.js) ---------- */
+  function showTeeth() {
+    const story = one('#teeth');
+    if (!story) return;
+    const photos = info.teeth || {};
+    const ready = !!(photos.before && photos.after);
+    story.hidden = !ready;
+    const intro = one('[data-work-desc]');
+    if (intro) intro.textContent = t(ready ? 'work-page-desc' : 'work-page-desc-short');
+    if (!ready) return;
+    [['before', '[data-before]'], ['after', '[data-after]']].forEach(([key, box]) => {
+      const holder = one(box, story);
+      const img = one('img', holder) || holder.appendChild(new Image());
+      if (!img.getAttribute('src')) img.src = photos[key];
+      img.alt = t(key);
+    });
+  }
+
+  /* ---------- ADDRESS (from info.js) ---------- */
+  function showAddress() {
+    const a = (info.address || {})[lang];
+    all('[data-address]').forEach(el => { el.textContent = a || t('footer-loc'); });
+  }
+
+  /* ---------- OPENING HOURS AND THE OPEN / CLOSED SIGN ---------- */
+  const WEEK = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+  const JS_DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const minutes = s => { const p = s.split(':'); return +p[0] * 60 + (+p[1] || 0); };
+
+  function hoursOf(day) {
+    const m = String((info.hours || {})[day] || '').match(/^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*$/);
+    if (!m) return null;
+    const from = minutes(m[1]), to = minutes(m[2]);
+    return { from: from, to: to > from ? to : to + 1440 };     // closing after midnight is fine too
+  }
+
+  function clock(min) {
+    min = min % 1440;
+    const h24 = Math.floor(min / 60);
+    const part = h24 < 4 ? 't-late' : h24 < 12 ? 't-am' : h24 < 16 ? 't-noon' : h24 < 19 ? 't-eve' : 't-night';
+    let s = (h24 % 12 || 12) + ':' + ('0' + (min % 60)).slice(-2);
+    if (lang === 'ku') s = s.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+    return t(part).replace('{h}', s);
+  }
+
+  /* The time in Sulaymaniyah, wherever the visitor is (Iraq is always UTC+3) */
+  function clinicTime(addDays) {
+    const fake = (location.search.match(/[?&]now=(\d{4}-\d\d-\d\dT\d\d:\d\d)/) || [])[1];
+    const d = new Date((fake ? Date.parse(fake + ':00Z') : Date.now() + 3 * 3600e3) + (addDays || 0) * 864e5);
+    return { day: JS_DAY[d.getUTCDay()], date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
+  }
+
+  const openOn = c => (info.closedDates || []).indexOf(c.date) > -1 ? null : hoursOf(c.day);
+
+  function status() {
+    const now = clinicTime();
+    const today = openOn(now);
+    const yesterday = clinicTime(-1);
+    const late = openOn(yesterday);
+    if (late && late.to > 1440 && now.min < late.to - 1440) return { open: true, text: t('until').replace('{t}', clock(late.to)) };
+    if (today && now.min >= today.from && now.min < today.to) return { open: true, text: t('until').replace('{t}', clock(today.to)) };
+    if (today && now.min < today.from) return { open: false, text: t('opens-today').replace('{t}', clock(today.from)) };
+    for (let i = 1; i <= 14; i++) {
+      const c = clinicTime(i);
+      const h = openOn(c);
+      if (!h) continue;
+      if (i === 1) return { open: false, text: t('opens-tomorrow').replace('{t}', clock(h.from)) };
+      if (i < 7) return { open: false, text: t('opens-day').replace('{d}', t('d-' + c.day)).replace('{t}', clock(h.from)) };
+      break;
+    }
+    return { open: false, text: '' };
+  }
+
+  function showHours() {
+    const s = status();
+    const comma = lang === 'en' ? ', ' : '، ';
+    all('[data-open-sign]').forEach(el => {
+      el.textContent = t(s.open ? 'open-now' : 'closed-now') + (s.text ? comma + s.text : '');
+      el.classList.toggle('is-open', s.open);
+      el.hidden = false;
+    });
+
+    const lists = all('[data-hours]');
+    if (!lists.length) return;
+    const groups = [];
+    WEEK.forEach(day => {
+      const h = hoursOf(day);
+      const key = h ? h.from + '-' + h.to : '';
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.days.push(day);
+      else groups.push({ key: key, hours: h, days: [day] });
+    });
+    const today = clinicTime().day;
+    lists.forEach(list => {
+      list.textContent = '';
+      groups.forEach(g => {
+        const row = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        const a = t('d-' + g.days[0]);
+        const b = t('d-' + g.days[g.days.length - 1]);
+        dt.textContent = a === b ? a : a + ' – ' + b;
+        dd.textContent = g.hours ? clock(g.hours.from) + ' – ' + clock(g.hours.to) : t('day-closed');
+        if (g.days.indexOf(today) > -1) row.className = 'today';
+        row.append(dt, dd);
+        list.appendChild(row);
+      });
+    });
+  }
+
+  /* ---------- BOOKING: writes the WhatsApp message while the visitor chooses ---------- */
+  const form = one('#book-form');
+  function writeMessage() {
+    if (!form) return;
+    const data = new FormData(form);
+    const lines = [t('msg-hello')];
+    const name = String(data.get('name') || '').trim();
+    if (name) lines.push(t('msg-name') + ': ' + name);
+    [['pet', 'msg-pet'], ['reason', 'msg-reason'], ['when', 'msg-when']].forEach(([field, label]) => {
+      if (data.get(field)) lines.push(t(label) + ': ' + t(data.get(field)));
+    });
+    one('#book-send').href = WHATSAPP + '?text=' + encodeURIComponent(lines.join('\n'));
+  }
+  if (form) {
+    form.addEventListener('input', writeMessage);
+    form.addEventListener('submit', e => { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); });
+    form.addEventListener('focusin', e => { if (e.target.type === 'text') page.classList.add('typing'); });
+    form.addEventListener('focusout', () => page.classList.remove('typing'));
+  }
+
+  /* ---------- MENU: the page itself is never locked, so it can't get stuck ---------- */
+  const menu = one('#menu');
+  const menuBtn = one('#menu-btn');
+  let menuY = 0;
+  function openMenu(open) {
+    menu.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    one('.icon', menuBtn).className = 'icon ' + (open ? 'i-close' : 'i-list');
+    menuY = window.scrollY;
+  }
+  const menuIsOpen = () => menu.classList.contains('is-open');
+  menuBtn.addEventListener('click', () => openMenu(!menuIsOpen()));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) openMenu(false); });
+  document.addEventListener('click', e => { if (menuIsOpen() && !e.target.closest('#menu, #menu-btn')) openMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuIsOpen()) { openMenu(false); menuBtn.focus(); } });
+  window.addEventListener('scroll', () => { if (menuIsOpen() && getComputedStyle(one('.head')).position === 'sticky' && Math.abs(window.scrollY - menuY) > 60) openMenu(false); }, { passive: true });
+  window.addEventListener('orientationchange', () => openMenu(false));
+  window.addEventListener('pageshow', () => openMenu(false));
+
+  /* ---------- MAP: only big screens load the live map ---------- */
+  const map = one('#map');
+  const big = window.matchMedia('(min-width: 1080px)');
+  function loadMap() {
+    if (!map || !big.matches || map.firstChild) return;
+    const f = document.createElement('iframe');
+    f.title = 'Asia Veterinary Hospital, Google Maps';
+    f.loading = 'lazy';
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.allowFullscreen = true;
+    f.src = map.dataset.src;
+    map.appendChild(f);
+  }
+  loadMap();
+  if (big.addEventListener) big.addEventListener('change', loadMap);
+
+  /* ---------- VIDEOS: use the video's own shape, so nothing gets cut off ---------- */
+  all('video').forEach(v => {
+    const fit = () => { if (v.videoWidth) v.style.aspectRatio = v.videoWidth + ' / ' + v.videoHeight; };
+    v.addEventListener('loadedmetadata', fit);
+    fit();
+  });
+
+  /* ---------- PAW PRINT WHERE YOU TAP ---------- */
+  let lastPaw = 0;
+  document.addEventListener('click', e => {
+    if (e.timeStamp - lastPaw < 250 || !e.clientX || e.target.closest('a, button, select, input, label, video, iframe, .menu')) return;
+    lastPaw = e.timeStamp;
+    const paw = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    paw.setAttribute('class', 'paw-tap');
+    paw.setAttribute('aria-hidden', 'true');
+    paw.style.left = e.clientX + 'px';
+    paw.style.top = e.clientY + 'px';
+    paw.innerHTML = '<use href="#paw"/>';
     document.body.appendChild(paw);
-    setTimeout(() => { paw.remove(); activePawCount--; }, 800);
-});
+    setTimeout(() => paw.remove(), 750);
+  });
 
-// ==========================================================================
-// TRANSLATIONS
-// ==========================================================================
-const translations = {
-    en: {
-        "nav-home": "Home", "nav-services": "Services", "nav-team": "Our Team", "nav-work": "Our Work", "nav-contact": "Contact", "nav-tech": "Tech & Tests",
-        "hero-badge": "Professional Veterinary Care",
-        "hero-title": "Advanced Healthcare for Your Best Friend",
-        "hero-desc": "State-of-the-art veterinary medicine, expert surgeries, and a premium retail pharmacy—all under one roof in Sulaymaniyah.",
-        "hero-btn": "Book an Appointment",
-        "trusted-title": "Trusted by Hundreds", "trusted-desc": "Pet parents in Sulaymaniyah",
-        "ribbon-1": "Expert Vets", "ribbon-2": "In-House Lab", "ribbon-3": "Premium Pharmacy",
-        "about-tag": "Welcome to Asia Vet", "about-title": "A New Standard in Veterinary Excellence",
-        "about-desc": "We believe your pets deserve the same level of medical care as any family member. Equipped with modern technology and a passionate team.",
-        "about-btn": "Learn More About Us",
+  /* ---------- START ---------- */
+  all('[data-year]').forEach(el => { el.textContent = clinicTime().date.slice(0, 4); });
 
-        /* Services */
-        "serv-page-tag": "What We Do", "serv-page-title": "Comprehensive Pet Healthcare", "serv-page-desc": "From routine wellness checks and premium nutrition to advanced surgical procedures.",
-        "srv1-title": "Pharmacy & Retail Supplies", "srv1-desc": "Our fully stocked on-site retail center ensures you never have to go out of your way for your pet's essentials.",
-        "srv2-title": "Advanced Diagnostics", "srv2-desc": "Our hospital features a state-of-the-art internal laboratory that delivers accurate, rapid test results.",
-        "srv3-title": "Expert Surgical Care", "srv3-desc": "Our surgical suite is equipped for maximum safety. From routine spays to complex soft tissue procedures.",
-        "srv4-title": "Professional Grooming", "srv4-desc": "Keep your pet looking and feeling their best with haircuts, nail trimming, and deep cleaning showers.",
+  const picker = one('#lang');
+  const asked = (location.search.match(/[?&]lang=(ku|ar|en)\b/) || [])[1];
+  const first = asked || load('vetLang') || 'ku';
+  if (asked) save('vetLang', asked);
+  setLanguage(first);
+  picker.value = lang;
+  picker.addEventListener('change', () => { save('vetLang', picker.value); setLanguage(picker.value); });
 
-        /* Team */
-        "team-page-tag": "The Experts", "team-page-title": "Meet Our Dedicated Team", "team-page-desc": "Our passionate veterinarians and support staff treat every patient as if they were their own.",
-        "team-doc-heading": "Our Veterinarians", "team-staff-heading": "Grooming & Care Staff",
-        "doc1-role": "Lead Veterinarian & Surgeon", "doc1-desc": "Specializing in advanced soft-tissue surgery and critical care.",
-        "doc2-role": "Veterinary Specialist", "doc2-desc": "Passionate about preventative medicine and diagnostics.",
-        "doc3-role": "Veterinarian", "doc3-desc": "Dedicated to comprehensive pet health and wellness.",
-        "doc4-role": "Veterinary Doctor", "doc4-desc": "Providing compassionate and expert care.",
-        "doc5-role": "Veterinary Surgeon", "doc5-desc": "Expert in routine and complex procedures.",
-        "groom1-role": "Professional Pet Groomer", "groom1-desc": "Specializes in gentle, stress-free grooming and bathing.",
-        "groom2-role": "Pet Care Specialist", "groom2-desc": "Ensuring your pets look and feel their absolute best.",
+  setInterval(showHours, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) showHours(); });
 
-        /* Work Page */
-        "work-page-tag": "Gallery & News", "work-page-title": "Our Success Stories", "work-page-desc": "See the difference expert care makes with real results, before-and-afters, and clinic news.",
-        "work1-title": "Dental Cleaning Success", "work1-desc": "A routine ultrasonic dental scaling brought this patient's smile back and prevented future gum disease.",
-        "work2-title": "cat grooming", "work2-desc": "grroming for a brave and calm patient by our expert baban ",
-
-        /* Tech */
-        "tech-page-tag": "Our Equipment", "tech-page-title": "Advanced Veterinary Technology", "tech-page-desc": "We invest in state-of-the-art medical equipment.",
-        "tech1-title": "CBC Analyzer", "tech1-desc": "A laboratory machine that analyzes blood samples. It measures red blood cells (RBC), white blood cells (WBC), hemoglobin, hematocrit, and platelets to help diagnose infections, anemia, and blood disorders.",
-        "tech2-title": "Biochemistry Analyzer", "tech2-desc": "An automated laboratory instrument used to measure chemicals in blood, serum, plasma, or urine, such as glucose, cholesterol, liver enzymes, kidney function markers, and electrolytes.",
-        "tech3-title": "Ultrasound Machine", "tech3-desc": "A medical imaging device that uses high-frequency sound waves to create real-time images of internal organs, muscles, blood vessels, and pregnancies. It does not use radiation.",
-        "tech4-title": "X-ray Machine", "tech4-desc": "A diagnostic imaging device that uses X-rays to produce images of bones, lungs, teeth, and other internal structures, helping detect fractures, infections, and diseases.",
-        "tech5-title": "Urine Analyzer", "tech5-desc": "A laboratory instrument that automatically analyzes urine samples to detect glucose, protein, blood, bacteria, pH, and other substances for diagnosing kidney disease, urinary tract infections, and diabetes.",
-        "tech6-title": "Microscope", "tech6-desc": "An optical instrument that magnifies very small objects, allowing laboratory staff to examine cells, bacteria, parasites, blood smears, and tissue samples in detail.",
-
-        /* Contact & Footer */
-        "contact-page-tag": "Get in Touch", "contact-page-title": "We Are Here For You", "contact-page-desc": "Reaching us is easy for any concerns or appointments.",
-        "contact-info-title": "Contact Information", "contact-hours-title": "Operating Hours",
-        "hours-week": "Saturday - Thursday: 9:00 AM - 10:00 PM", "hours-weekend": "Friday: 1:00 PM - 5:00 PM",
-        "hours-call-note": "Call us anytime during opening hours",
-        "contact-map-title": "Find Us in Sulaymaniyah", "footer-desc": "Elevating veterinary standards in Sulaymaniyah.",
-        "footer-quick-links": "Quick Links", "footer-contact": "Contact & Location",
-        "footer-loc": "Sulaymaniyah, Iraq", "footer-home": "Home", "footer-services": "Services", "footer-team": "Our Team", "footer-tech": "Tech & Tests"
-    },
-    ku: {
-        "nav-home": "سەرەکی", "nav-services": "خزمەتگوزارییەکان", "nav-team": "تیمی ئێمە", "nav-work": "کارەکانمان", "nav-contact": "پەیوەندی", "nav-tech": "تەکنەلۆژیا",
-        "hero-badge": "چاودێری ڤێتێرنەری پیشەگەرانە",
-        "hero-title": "چاودێری تەندروستی پێشکەوتوو بۆ ئاژەڵەکەت",
-        "hero-desc": "پزیشکی ڤێتێرنەری سەردەمیانە، نەشتەرگەری پسپۆڕ، و دەرمانخانەی پێداویستی نایاب—هەمووی لە یەک شوێندا لە سلێمانی.",
-        "hero-btn": "کاتی سەردان دیاری بکە",
-        "trusted-title": "جێی متمانەی سەدان", "trusted-desc": "خاوەن ئاژەڵ لە سلێمانی",
-        "ribbon-1": "ڤێتێرنەری پسپۆڕ", "ribbon-2": "تاقیگەی ناوخۆیی", "ribbon-3": "دەرمانخانەی نایاب",
-        "about-tag": "بەخێربێن بۆ نەخۆشخانەی ئاسیا", "about-title": "ستانداردێکی نوێ لە خزمەتگوزاری ڤێتێرنەری",
-        "about-desc": "بە تەکنەلۆژیای مۆدێرن و تیمێکی دڵسۆز، هەموو شتێک چارەسەر دەکەین.",
-        "about-btn": "زیاتر لەسەر ئێمە بزانە",
-        "serv-page-tag": "ئەوەی ئێمە دەیکەین", "serv-page-title": "چاودێری تەندروستی گشتگیر بۆ ئاژەڵان", "serv-page-desc": "ئێمە بە تەواوی ئامادەین بۆ مامەڵەکردن لەگەڵ هەموو پێداویستییەکانی ئاژەڵەکەت.",
-        "srv1-title": "دەرمانخانە و پێداویستی", "srv1-desc": "کەلوپەلی ڕۆژانە دەفرۆشین بەبێ ئەوەی پێویست بکات بچیتە دەرەوە.",
-        "srv2-title": "پشکنین و دەستنیشانکردن", "srv2-desc": "نەخۆشخانەکەمان تاقیگەیەکی ناوخۆیی پێشکەوتووی هەیە بۆ ئەنجامی خێرا.",
-        "srv3-title": "چاودێری نەشتەرگەری", "srv3-desc": "ژووری نەشتەرگەریمان بۆ زۆرترین سەلامەتی ئامادە کراوە.",
-        "srv4-title": "تووک بڕین و خۆشۆردن", "srv4-desc": "خزمەتگوزارییەکانمان بریتین لە توک بڕین و خۆشۆردنی قووڵ.",
-
-        "team-page-tag": "پسپۆڕەکان", "team-page-title": "چاوپێکەوتن لەگەڵ تیمە دڵسۆزەکەمان", "team-page-desc": "پزیشکەکانمان وەک هی خۆیان مامەڵە لەگەڵ نەخۆشێک دەکەن.",
-        "team-doc-heading": "پزیشکە ڤێتێرنەرییەکانمان", "team-staff-heading": "تیمی توک بڕین و شۆردن",
-        "doc1-role": "پزیشکی سەرەکی و نەشتەرگەر", "doc1-desc": "پسپۆڕ لە نەشتەرگەری پێشکەوتوو و چاودێری ورد.",
-        "doc2-role": "پسپۆڕی ڤێتێرنەری", "doc2-desc": "خولیای پزیشکی خۆپارێزی و دەستنیشانکردن.",
-        "doc3-role": "پزیشکی ڤێتێرنەری", "doc3-desc": "تەرخانکراوە بۆ تەندروستی گشتگیری ئاژەڵان.",
-        "doc4-role": "پزیشکی ڤێتێرنەری", "doc4-desc": "دابینکردنی چاودێری سۆزداری و شارەزا.",
-        "doc5-role": "پزیشکی نەشتەرگەری", "doc5-desc": "پسپۆڕ لە نەشتەرگەرییە ئاڵۆزەکان.",
-        "groom1-role": "تووک بڕینی پیشەگەر", "groom1-desc": "پسپۆڕە لە توک بڕین و شۆردنی ئاژەڵان.",
-        "groom2-role": "شارەزای چاودێری ئاژەڵان", "groom2-desc": "دڵنیابوون لەوەی ئاژەڵەکانتان بە جوانترین شێوە دەردەکەون.",
-
-        "work-page-tag": "وێنە و هەواڵەکان", "work-page-title": "نمونەی کارەکانمان", "work-page-desc": "جیاوازی چاودێری شارەزایانە ببینە لەگەڵ ئەنجامی ڕاستەقینە و وێنەی پێش و پاش.",
-        "work1-title": "سەرکەوتنی پاککردنەوەی ددان", "work1-desc": "پاککردنەوەیەکی ڕۆتینی ددان زەردەخەنەی ئەم نەخۆشەی گەڕاندەوە.",
-        "work2-title": "تووک بڕین بۆ پشیلە", "work2-desc": "تووک بڕین بۆ پشیلەیەکی ئاقڵ لەلایەن کارمەندی نەخۆشخانەکەمان بابان.",
-
-        "tech-page-tag": "ئامێرەکانمان", "tech-page-title": "تەکنەلۆژیای پێشکەوتوو", "tech-page-desc": "ئێمە وەبەرهێنان لە ئامێری پزیشکی سەردەمیانە دەکەین.",
-        "tech1-title": "ئامێری شیکاری خوێن (CBC)", "tech1-desc": "ئامێرێکی تاقیگەییە کە شیکاری بۆ نموونەی خوێن دەکات. پێوانەی خڕۆکە سوورەکان، خڕۆکە سپییەکان، هیمۆگڵۆبین، هیماتۆکریت، و خەپلەکانی خوێن دەکات بۆ یارمەتیدان لە دەستنیشانکردنی هەوکردن، کەمخوێنی، و نەخۆشییەکانی خوێن.",
-        "tech2-title": "ئامێری شیکاری کیمیای زیندەیی", "tech2-desc": "ئامێرێکی تاقیگەیی ئۆتۆماتیکییە بۆ پێوانەکردنی ماددە کیمیاییەکانی ناو خوێن، پلازما، یان میز بەکاردێت، وەک گلوکۆز، کۆلیسترۆڵ، ئەنزیمەکانی جگەر، نیشانەکانی کارکردنی گورچیلە و ئەلکترۆلایتەکان.",
-        "tech3-title": "ئامێری سۆنار (Ultrasound)", "tech3-desc": "ئامێرێکی وێنەگرتنی پزیشکییە کە شەپۆلی دەنگی بەرز بەکاردەهێنێت بۆ دروستکردنی وێنەی ڕاستەقینەی ئەندامەکانی ناوەوە، ماسولکەکان، بۆریەکانی خوێن و دووگیانی. هیچ تیشکێک بەکارناهێنێت.",
-        "tech4-title": "ئامێری تیشکی ئێکس (X-ray)", "tech4-desc": "ئامێرێکی وێنەگرتنی دەستنیشانکردنە کە تیشکی ئێکس بەکاردەهێنێت بۆ بەرهەمهێنانی وێنەی ئێسک، سییەکان، ددان و پێکهاتەکانی تری ناوەوە، یارمەتیدەرە بۆ دەستنیشانکردنی شکان، هەوکردن و نەخۆشییەکان.",
-        "tech5-title": "ئامێری شیکاری میز", "tech5-desc": "ئامێرێکی تاقیگەییە کە بە شێوەیەکی ئۆتۆماتیکی شیکاری بۆ نموونەی میز دەکات بۆ دیاریکردنی گلوکۆز، پرۆتین، خوێن، بەکتریا، ترشێتی (pH) و ماددەکانی تر بۆ دەستنیشانکردنی نەخۆشی گورچیلە، هەوکردنی میزەڵدان و شەکرە.",
-        "tech6-title": "مایکرۆسکۆپ (وردبین)", "tech6-desc": "ئامێرێکی بیناییە کە تەنە زۆر بچووکەکان گەورە دەکات، ڕێگە بە کارمەندانی تاقیگە دەدات بە وردی پشکنین بۆ خانەکان، بەکتریا، مشەخۆرەکان، خوێن و نموونەی شانەکان بکەن.",
-
-        "contact-page-tag": "پەیوەندیمان پێوە بکە", "contact-page-title": "ئێمە لێرەین بۆ تۆ", "contact-page-desc": "گەیشتن بە ئێمە ئاسانە.",
-        "contact-info-title": "زانیاری پەیوەندی", "contact-hours-title": "کاتی کارکردن",
-        "hours-week": "شەممە - پێنجشەممە: ٩:٠٠ بەیانی - ١٠:٠٠ شەو", "hours-weekend": "هەینی: ١:٠٠ پاشنیوەڕۆ - ٥:٠٠ ئێوارە",
-        "hours-call-note": "لە کاتی کارکردندا پەیوەندیمان پێوە بکە",
-        "contact-map-title": "لە سلێمانی بماندۆزەرەوە", "footer-desc": "بەرزکردنەوەی ستانداردەکانی ڤێتێرنەری لە سلێمانی.",
-        "footer-quick-links": "بەستەرە خێراکان", "footer-contact": "پەیوەندی و ناونیشان",
-        "footer-loc": "سلێمانی، کوردستان", "footer-home": "سەرەکی", "footer-services": "خزمەتگوزارییەکان", "footer-team": "تیمەکەمان بناسە", "footer-tech": "تەکنەلۆژیا"
-    },
-    ar: {
-        "nav-home": "الرئيسية", "nav-services": "الخدمات", "nav-team": "فريقنا", "nav-work": "أعمالنا", "nav-contact": "اتصل بنا", "nav-tech": "التكنولوجيا",
-        "hero-badge": "رعاية بيطرية احترافية", "hero-title": "رعاية صحية متقدمة لأفضل صديق لك", "hero-desc": "أحدث طرق الطب البيطري، جراحات متخصصة، وصيدلية متميزة.",
-        "hero-btn": "احجز موعداً",
-        "trusted-title": "موثوق به", "trusted-desc": "أصحاب الحيوانات الأليفة في السليمانية",
-        "ribbon-1": "أطباء خبراء", "ribbon-2": "مختبر داخلي", "ribbon-3": "صيدلية متميزة",
-        "about-tag": "مرحباً بكم", "about-title": "معيار جديد في التميز البيطري", "about-desc": "نحن نؤمن بأن حيواناتك الأليفة تستحق نفس المستوى من الرعاية الطبية.",
-        "about-btn": "تعرف علينا",
-
-        "serv-page-tag": "ماذا نفعل", "serv-page-title": "رعاية صحية شاملة", "serv-page-desc": "نحن مجهزون بالكامل للتعامل مع جميع احتياجات حيوانك الأليف.",
-        "srv1-title": "صيدلية ومستلزمات", "srv1-desc": "مركز البيع بالتجزئة الخاص بنا المجهز بالكامل.",
-        "srv2-title": "التشخيص والاختبارات", "srv2-desc": "مستشفانا يتميز بمختبر داخلي حديث يقدم نتائج دقيقة.",
-        "srv3-title": "رعاية جراحية متخصصة", "srv3-desc": "جناح الجراحة لدينا مجهز لتحقيق أقصى درجات الأمان.",
-        "srv4-title": "حلاقة واستحمام", "srv4-desc": "تشمل خدماتنا اللطيفة قص الشعر والاستحمام العميق.",
-
-        "team-page-tag": "الخبراء", "team-page-title": "تعرف على فريقنا المتفاني", "team-page-desc": "يعامل الأطباء البيطريون موظفو الدعم لدينا كل مريض كعائلتهم.",
-        "team-doc-heading": "أطباؤنا البيطريون", "team-staff-heading": "فريق الحلاقة والرعاية",
-        "doc1-role": "طبيب بيطري رئيسي", "doc1-desc": "متخصص في جراحة الأنسجة الرخوة المتقدمة.",
-        "doc2-role": "أخصائي بيطري", "doc2-desc": "شغوف بالطب الوقائي والتشخيص.",
-        "doc3-role": "طبيب بيطري", "doc3-desc": "مكرس لصحة وعافية الحيوانات الأليفة.",
-        "doc4-role": "طبيب بيطري", "doc4-desc": "تقديم رعاية عطوفة وخبيرة.",
-        "doc5-role": "جراح بيطري", "doc5-desc": "خبير في الإجراءات الروتينية والمعقدة.",
-        "groom1-role": "حلاق محترف", "groom1-desc": "يتخصص في الحلاقة والاستحمام اللطيف.",
-        "groom2-role": "أخصائي رعاية", "groom2-desc": "ضمان أن تبدو حيواناتك الأليفة في أفضل حالاتها.",
-
-        "work-page-tag": "المعرض والأخبار", "work-page-title": "قصص نجاحنا", "work-page-desc": "شاهد الفرق الذي تحدثه الرعاية الخبيرة مع نتائج حقيقية وصور قبل وبعد.",
-        "work1-title": "نجاح تنظيف الأسنان", "work1-desc": "أعاد تنظيف الأسنان الروتيني بالموجات فوق الصوتية ابتسامة هذا المريض.",
-        "work2-title": "التعافي بعد الجراحة", "work2-desc": "شاهد هذا المريض الشجاع يمشي بشكل مريح بعد أيام فقط من الجراحة.",
-
-        "tech-page-tag": "معداتنا", "tech-page-title": "تكنولوجيا بيطرية متقدمة", "tech-page-desc": "نحن نستثمر في أحدث المعدات الطبية.",
-        "tech1-title": "جهاز تحليل الدم الشامل (CBC)", "tech1-desc": "جهاز مخبري يحلل عينات الدم. يقيس خلايا الدم الحمراء والبيضاء والهيموجلوبين والصفائح الدموية للمساعدة في تشخيص العدوى وفقر الدم واضطرابات الدم.",
-        "tech2-title": "محلل الكيمياء الحيوية", "tech2-desc": "أداة مخبرية آلية تستخدم لقياس المواد الكيميائية في الدم أو المصل أو البلازما أو البول، مثل الجلوكوز والكوليسترول وإنزيمات الكبد وعلامات وظائف الكلى والشوارد.",
-        "tech3-title": "جهاز الموجات فوق الصوتية (سونار)", "tech3-desc": "جهاز تصوير طبي يستخدم موجات صوتية عالية التردد لإنشاء صور حية للأعضاء الداخلية والعضلات والأوعية الدموية وحالات الحمل. لا يستخدم الإشعاع.",
-        "tech4-title": "جهاز الأشعة السينية (X-ray)", "tech4-desc": "جهاز تصوير تشخيصي يستخدم الأشعة السينية لإنتاج صور للعظام والرئتين والأسنان والهياكل الداخلية الأخرى، مما يساعد في اكتشاف الكسور والالتهابات والأمراض.",
-        "tech5-title": "محلل البول", "tech5-desc": "أداة مخبرية تحلل عينات البول تلقائياً للكشف عن الجلوكوز والبروتين والدم والبكتيريا ودرجة الحموضة وغيرها من المواد لتشخيص أمراض الكلى والتهابات المسالك البولية والسكري.",
-        "tech6-title": "مجهر (ميكروسكوب)", "tech6-desc": "أداة بصرية تكبر الأشياء الصغيرة جداً، مما يسمح لموظفي المختبر بفحص الخلايا والبكتيريا والطفيليات ومسحات الدم وعينات الأنسجة بالتفصيل.",
-
-        "contact-page-tag": "تواصل معنا", "contact-page-title": "نحن هنا من أجلك", "contact-page-desc": "الوصول إلينا سهل في أي وقت.",
-        "contact-info-title": "معلومات الاتصال", "contact-hours-title": "ساعات العمل",
-        "hours-week": "السبت - الخميس: 9:00 صباحاً - 10:00 مساءً", "hours-weekend": "الجمعة: 1:00 ظهراً - 5:00 مساءً",
-        "hours-call-note": "اتصل بنا في أي وقت خلال ساعات العمل",
-        "contact-map-title": "تجدنا في السليمانية", "footer-desc": "الارتقاء بالمعايير البيطرية في السليمانية.",
-        "footer-quick-links": "روابط سريعة", "footer-contact": "الاتصال والموقع",
-        "footer-loc": "سلێمانی، کوردستان", "footer-home": "الرئيسية", "footer-services": "خدماتنا", "footer-team": "تعرف على الفريق", "footer-tech": "التكنولوجيا"
-    }
-};
-
-// Kurdish Sorani and Arabic are both written right-to-left.
-const RTL_LANGS = ['ku', 'ar'];
-
-const langToggles = [document.getElementById('lang-toggle'), document.getElementById('lang-toggle-mobile')];
-const savedLang = localStorage.getItem('siteLang') || 'en';
-
-applyLanguage(savedLang);
-
-langToggles.forEach(toggle => {
-    if (toggle) {
-        toggle.value = savedLang;
-        toggle.addEventListener('change', (e) => {
-            localStorage.setItem('siteLang', e.target.value);
-            langToggles.forEach(t => { if (t) t.value = e.target.value; });
-            applyLanguage(e.target.value);
-        });
-    }
-});
-
-function applyLanguage(lang) {
-    if (!translations[lang]) return;
-
-    // Flip page direction for RTL languages so alignment, icon direction,
-    // and native text shaping all follow the correct reading order.
-    document.documentElement.lang = lang;
-    document.documentElement.dir = RTL_LANGS.includes(lang) ? 'rtl' : 'ltr';
-
-    for (const key in translations[lang]) {
-        // Some ids (like the nav links) intentionally appear twice on a page —
-        // once in the desktop nav and once in the mobile hamburger menu.
-        // getElementById only grabs the first one, so we use querySelectorAll instead
-        // to make sure every matching element gets translated.
-        const els = document.querySelectorAll('[id="' + key + '"]');
-        els.forEach(el => { el.textContent = translations[lang][key]; });
-    }
-}
-
-// ==========================================================================
-// MOBILE MENU
-// Opens/closes the hamburger menu, and — importantly — closes itself again
-// once a link is actually tapped, closes on outside tap, and closes on Esc.
-// ==========================================================================
-const mobileBtn = document.getElementById('mobile-menu-btn');
-const mobileMenu = document.getElementById('mobile-menu');
-
-function setMobileMenuOpen(open) {
-    if (!mobileMenu || !mobileBtn) return;
-    mobileMenu.classList.toggle('hidden', !open);
-    mobileBtn.setAttribute('aria-expanded', String(open));
-    document.body.style.overflow = open ? 'hidden' : '';
-}
-
-if (mobileBtn && mobileMenu) {
-    mobileBtn.setAttribute('aria-expanded', 'false');
-    mobileBtn.setAttribute('aria-controls', 'mobile-menu');
-
-    mobileBtn.addEventListener('click', () => {
-        setMobileMenuOpen(mobileMenu.classList.contains('hidden'));
+  /* Snow: the file is only downloaded in winter, after the page is ready */
+  if (page.classList.contains('winter')) {
+    window.addEventListener('load', () => {
+      const s = document.createElement('script');
+      s.src = 'snow.js' + (one('script[src^="app.js"]').src.match(/\?.*$/) || [''])[0];
+      s.onload = () => window.Snow && window.Snow.start({ t: t, load: load, save: save });
+      document.body.appendChild(s);
     });
-
-    mobileMenu.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => setMobileMenuOpen(false));
-    });
-
-    document.addEventListener('click', (e) => {
-        if (mobileMenu.classList.contains('hidden')) return;
-        if (e.target.closest('#mobile-menu, #mobile-menu-btn')) return;
-        setMobileMenuOpen(false);
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setMobileMenuOpen(false);
-    });
-}
-
-// ==========================================================================
-// CONTACT MAP TAP-TO-INTERACT
-// ==========================================================================
-const mapOverlay = document.getElementById('map-tap-overlay');
-const mapFrame = document.getElementById('contact-map-frame');
-if (mapOverlay && mapFrame) {
-    mapOverlay.addEventListener('click', () => {
-        mapFrame.classList.add('map-active');
-        mapOverlay.classList.add('map-active');
-    });
-}
-
-// ==========================================================================
-// SCROLL REVEAL
-// Uses IntersectionObserver instead of a scroll listener — the browser only
-// notifies us when an element actually crosses into view, which is both
-// smoother and lighter on battery than checking every element on every
-// scroll frame (which matters most on the phones this site targets).
-// ==========================================================================
-const revealTargets = document.querySelectorAll('.reveal');
-if ('IntersectionObserver' in window && revealTargets.length) {
-    const revealObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('active');
-                revealObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.1, rootMargin: '0px 0px -80px 0px' });
-
-    revealTargets.forEach(el => revealObserver.observe(el));
-} else {
-    // Fallback for older browsers without IntersectionObserver support
-    revealTargets.forEach(el => el.classList.add('active'));
-}
+  }
+})();
