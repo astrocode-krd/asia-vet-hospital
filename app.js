@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ASIA VETERINARY HOSPITAL: language, menu, opening hours, team, booking.
+   ASIA VETERINARY HOSPITAL: language, menu, opening hours, team.
    Names, numbers, photos and hours are in info.js. Sentences are in translations.js.
    ========================================================================== */
 (function () {
@@ -8,7 +8,6 @@
   const page = document.documentElement;
   const info = window.CLINIC || {};
   const text = window.TEXT || {};
-  const WHATSAPP = 'https://wa.me/9647701910125';
   const LANGS = { ku: { code: 'ckb', dir: 'rtl' }, ar: { code: 'ar', dir: 'rtl' }, en: { code: 'en', dir: 'ltr' } };
 
   const one = (s, el) => (el || document).querySelector(s);
@@ -32,7 +31,6 @@
     showTeam();
     showTeeth();
     showHours();
-    writeMessage();
     if (window.Snow) { window.Snow.label(); window.Snow.refresh(); }
     page.classList.remove('wait');
   }
@@ -177,26 +175,6 @@
         list.appendChild(row);
       });
     });
-  }
-
-  /* ---------- BOOKING: writes the WhatsApp message while the visitor chooses ---------- */
-  const form = one('#book-form');
-  function writeMessage() {
-    if (!form) return;
-    const data = new FormData(form);
-    const lines = [t('msg-hello')];
-    const name = String(data.get('name') || '').trim();
-    if (name) lines.push(t('msg-name') + ': ' + name);
-    [['pet', 'msg-pet'], ['reason', 'msg-reason'], ['when', 'msg-when']].forEach(([field, label]) => {
-      if (data.get(field)) lines.push(t(label) + ': ' + t(data.get(field)));
-    });
-    one('#book-send').href = WHATSAPP + '?text=' + encodeURIComponent(lines.join('\n'));
-  }
-  if (form) {
-    form.addEventListener('input', writeMessage);
-    form.addEventListener('submit', e => { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); });
-    form.addEventListener('focusin', e => { if (e.target.type === 'text') page.classList.add('typing'); });
-    form.addEventListener('focusout', () => page.classList.remove('typing'));
   }
 
   /* ---------- MENU: the page itself is never locked, so it can't get stuck ---------- */
